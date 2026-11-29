@@ -323,13 +323,21 @@ def test_workflow_generates_independent_flood_and_avalanche_alerts(
 
     monkeypatch.setattr(workflow._orchestrator, "assess_avalanche", _mock_assess_avalanche)
 
-    res1 = workflow.evaluate_location("JK-BAN-01", trigger_alert=True)
+    res1 = workflow.evaluate_location(
+        "JK-BAN-01",
+        trigger_alert=True,
+        cutoff_at=now - timedelta(seconds=10),
+    )
     assert len(res1.alerts) == 2
     hazards = {a.hazard_type for a in res1.alerts}
     assert hazards == {HazardType.FLOOD, HazardType.AVALANCHE}
 
     # Repeated evaluation updates both existing alerts without creating duplicates
-    res2 = workflow.evaluate_location("JK-BAN-01", trigger_alert=True)
+    res2 = workflow.evaluate_location(
+        "JK-BAN-01",
+        trigger_alert=True,
+        cutoff_at=now,
+    )
     assert len(res2.alerts) == 2
     all_ban_alerts = AlertRepository(db_session).list_alerts(location_id="JK-BAN-01")
     assert len(all_ban_alerts) == 2
