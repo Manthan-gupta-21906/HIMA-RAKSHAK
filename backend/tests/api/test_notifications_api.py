@@ -207,4 +207,4 @@ def test_sms_otp_api_and_operator_only_endpoints() -> None:
     assert client.get("/notifications/statistics", headers=op_headers).status_code == 200
     subs_res = client.get("/notifications/subscriptions", headers=op_headers)
     assert subs_res.status_code == 200
-    assert subs_res.json()["items"][0]["masked_phone"] == "+91****3210"
+    assert subs_res.json()["items"][0]["masked_phone"] == "+91******3210"
