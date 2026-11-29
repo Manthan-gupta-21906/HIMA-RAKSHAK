@@ -35,6 +35,7 @@ class AlertRepository:
             recommendation=row.recommendation,
             explanation=list(row.explanation or []),
             status=AlertStatus(row.status),
+            safe_verification_count=int(row.safe_verification_count or 0),
             acknowledged_by=row.acknowledged_by,
             acknowledged_at=cls._ensure_utc(row.acknowledged_at),
             action_note=row.action_note,
@@ -56,6 +57,7 @@ class AlertRepository:
             recommendation=record.recommendation,
             explanation=list(record.explanation),
             status=record.status.value,
+            safe_verification_count=record.safe_verification_count,
             acknowledged_by=record.acknowledged_by,
             acknowledged_at=record.acknowledged_at,
             action_note=record.action_note,
@@ -71,6 +73,23 @@ class AlertRepository:
     def get_by_id(self, alert_id: str) -> AlertActionRecord | None:
         """Fetch an alert by ID."""
         row = self._db.get(AlertActionModel, alert_id)
+        return self._to_contract(row) if row is not None else None
+
+    def find_active_alert(
+        self, location_id: str, hazard_type: HazardType
+    ) -> AlertActionRecord | None:
+        """Return the active (non-resolved) alert for a location and hazard, if any."""
+        stmt = (
+            select(AlertActionModel)
+            .where(
+                AlertActionModel.location_id == location_id,
+                AlertActionModel.hazard_type == hazard_type.value,
+                AlertActionModel.status != AlertStatus.RESOLVED.value,
+            )
+            .order_by(AlertActionModel.created_at.desc())
+            .limit(1)
+        )
+        row = self._db.scalars(stmt).first()
         return self._to_contract(row) if row is not None else None
 
     def list_alerts(
@@ -90,6 +109,47 @@ class AlertRepository:
         stmt = stmt.order_by(AlertActionModel.created_at.desc())
         rows = self._db.scalars(stmt).all()
         return [self._to_contract(r) for r in rows]
+
+    def update_alert(
+        self,
+        alert_id: str,
+        *,
+        risk_id: str | None = None,
+        priority_level: str | None = None,
+        priority_score: float | None = None,
+        title: str | None = None,
+        recommendation: str | None = None,
+        explanation: list[str] | None = None,
+        status: AlertStatus | None = None,
+        safe_verification_count: int | None = None,
+        action_note: str | None = None,
+    ) -> AlertActionRecord | None:
+        """Update an existing alert's severity, metadata, or lifecycle status in-place."""
+        row = self._db.get(AlertActionModel, alert_id)
+        if row is None:
+            return None
+        if risk_id is not None:
+            row.risk_id = risk_id
+        if priority_level is not None:
+            row.priority_level = priority_level
+        if priority_score is not None:
+            row.priority_score = priority_score
+        if title is not None:
+            row.title = title
+        if recommendation is not None:
+            row.recommendation = recommendation
+        if explanation is not None:
+            row.explanation = list(explanation)
+        if status is not None:
+            row.status = status.value
+        if safe_verification_count is not None:
+            row.safe_verification_count = safe_verification_count
+        if action_note is not None:
+            row.action_note = action_note
+        row.action_updated_at = datetime.now(UTC)
+        self._db.commit()
+        self._db.refresh(row)
+        return self._to_contract(row)
 
     def update_status(
         self,
