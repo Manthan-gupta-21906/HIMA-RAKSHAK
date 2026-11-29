@@ -6,6 +6,10 @@ from alembic import context
 from app.config import get_settings
 from app.db.base import Base
 from app.models.alert import AlertActionModel  # noqa: F401
+from app.models.alert_escalation import (  # noqa: F401
+    AlertEscalationModel,
+    AlertSupervisorModel,
+)
 from app.models.location import LocationModel  # noqa: F401
 from app.models.notification import (  # noqa: F401
     NotificationDeliveryModel,
@@ -14,6 +18,10 @@ from app.models.notification import (  # noqa: F401
 )
 from app.models.observation import ObservationModel  # noqa: F401
 from app.models.official_warning import OfficialWarningModel  # noqa: F401
+from app.models.operator_assignment import (  # noqa: F401
+    AlertAssignmentModel,
+    OperatorLocationAssignmentModel,
+)
 from app.models.risk_assessment import RiskAssessmentModel  # noqa: F401
 from app.models.source import SourceModel  # noqa: F401
 from app.models.user import UserModel  # noqa: F401

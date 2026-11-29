@@ -9,6 +9,9 @@ from app.schemas.common import HazardType, PredictionStatus, RiskClass
 from app.schemas.exposure import PriorityAssessment
 from app.schemas.risk import RiskAssessmentContract
 from app.services.notification_service import NotificationService
+from app.services.operator_assignment_service import (
+    OperatorAssignmentService,
+)
 
 
 class AlertNotFoundError(LookupError):
@@ -22,9 +25,11 @@ class AlertService:
         self,
         repo: AlertRepository,
         notification_service: NotificationService | None = None,
+        assignment_service: OperatorAssignmentService | None = None,
     ) -> None:
         self._repo = repo
         self._notification_service = notification_service
+        self._assignment_service = assignment_service
 
     @staticmethod
     def _build_recommendation(
@@ -82,6 +87,13 @@ class AlertService:
             created_at=datetime.now(UTC),
         )
         created = self._repo.create(record)
+        # Automatically assign the newly created alert.
+        if self._assignment_service is not None:
+            self._assignment_service.assign_alert(
+                alert_id=created.alert_id,
+                location_id=created.location_id,
+            )
+        # Send notifications using the existing notification system.
         if self._notification_service is not None:
             self._notification_service.notify_for_alert(
                 created,

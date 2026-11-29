@@ -1,5 +1,7 @@
 """FastAPI application entrypoint for HIMA-RAKSHAK."""
 
+import asyncio
+from contextlib import asynccontextmanager
 import logging
 
 from fastapi import Depends, FastAPI, Request, status
@@ -9,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes.alerts import router as alerts_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.escalations import router as escalations_router
 from app.api.routes.locations import router as locations_router
 from app.api.routes.notifications import router as notifications_router
 from app.api.routes.observations import router as observations_router
@@ -17,6 +20,8 @@ from app.api.routes.sources import router as sources_router
 from app.api.routes.warnings import router as warnings_router
 from app.config import Settings, get_settings
 from app.core.errors import ErrorDetail, build_error_envelope
+from app.db.session import create_db_engine, get_session_factory
+from app.services.escalation_scheduler import escalation_worker
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +29,27 @@ logger = logging.getLogger(__name__)
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        """Start and stop the escalation worker with the API."""
+        engine = create_db_engine()
+        session_factory = get_session_factory(engine)
+        worker_task = asyncio.create_task(escalation_worker(session_factory))
+        try:
+            yield
+        finally:
+            worker_task.cancel()
+            try:
+                await worker_task
+            except asyncio.CancelledError:
+                pass
+
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
         description="Multi-hazard risk intelligence and early-warning decision-support API.",
+        lifespan=lifespan,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -116,6 +138,7 @@ def create_app() -> FastAPI:
     app.include_router(alerts_router)
     app.include_router(warnings_router)
     app.include_router(notifications_router)
+    app.include_router(escalations_router)
     return app
 
 
