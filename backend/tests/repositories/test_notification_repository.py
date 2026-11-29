@@ -3,9 +3,9 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-from alembic import command
 from alembic.config import Config
 
+from alembic import command
 from app.db.session import create_db_engine, get_session_factory
 from app.models import AlertActionModel, LocationModel
 from app.repositories.notification_repository import NotificationRepository

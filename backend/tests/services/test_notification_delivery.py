@@ -5,12 +5,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from pywebpush import WebPushException
 
+from alembic import command
 from app.db.session import create_db_engine, get_session_factory
-from app.models import AlertActionModel, LocationModel
+from app.models import LocationModel
 from app.repositories.alert_repository import AlertRepository
 from app.repositories.notification_repository import NotificationRepository
 from app.schemas.alert import AlertActionRecord, AlertStatus

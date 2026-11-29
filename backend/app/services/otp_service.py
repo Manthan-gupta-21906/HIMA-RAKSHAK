@@ -44,8 +44,8 @@ class OTPService:
 
     @staticmethod
     def _hash_otp(subscription_id: str, otp_code: str) -> str:
-        secret = get_settings().jwt_secret_key.encode("utf-8")
-        msg = f"{subscription_id}:{otp_code}".encode("utf-8")
+        secret = get_settings().jwt_secret_key.encode()
+        msg = f"{subscription_id}:{otp_code}".encode()
         return hmac.new(secret, msg, hashlib.sha256).hexdigest()
 
     def send_otp(self, subscription_id: str) -> tuple[int, int]:

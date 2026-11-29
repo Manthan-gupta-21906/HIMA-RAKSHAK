@@ -4,11 +4,11 @@ from collections.abc import Generator
 from pathlib import Path
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from alembic import command
 from app.api.routes.notifications import _get_db
 from app.core.security import create_access_token
 from app.db.session import create_db_engine, get_session_factory

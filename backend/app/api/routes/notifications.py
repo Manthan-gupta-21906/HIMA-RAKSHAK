@@ -1,9 +1,9 @@
 """Public subscription/OTP routes and operator notification delivery endpoints."""
 
+import time
 from collections import defaultdict, deque
 from collections.abc import Generator
 from datetime import UTC, datetime
-import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session

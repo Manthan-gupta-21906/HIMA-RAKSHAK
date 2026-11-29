@@ -91,51 +91,6 @@ class NotificationSubscriptionModel(Base):
     )
 
 
-class NotificationOTPModel(Base):
-    """Stores hashed one-time passcodes for SMS phone verification."""
-
-    __tablename__ = "notification_otps"
-
-    otp_id: Mapped[str] = mapped_column(
-        String(64),
-        primary_key=True,
-    )
-    subscription_id: Mapped[str] = mapped_column(
-        String(64),
-        ForeignKey("notification_subscriptions.subscription_id"),
-        nullable=False,
-        index=True,
-    )
-    otp_hash: Mapped[str] = mapped_column(
-        String(128),
-        nullable=False,
-    )
-    expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-    )
-    attempt_count: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-        default=0,
-    )
-    max_attempts: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-        default=5,
-    )
-    consumed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True,
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=lambda: datetime.now(UTC),
-        index=True,
-    )
-
-
 class NotificationDeliveryModel(Base):
     """Stores per-event delivery status for alert notifications."""
 
