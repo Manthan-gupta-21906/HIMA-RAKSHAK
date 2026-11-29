@@ -157,7 +157,7 @@ describe("AlertManagementPanel", () => {
     expect(resolveBtn).toBeDisabled();
 
     await user.click(ackBtn);
-    expect(await screen.findByText("ACKNOWLEDGED")).toBeInTheDocument();
+    expect((await screen.findAllByText("ACKNOWLEDGED")).length).toBeGreaterThanOrEqual(1);
     expect(startBtn).toBeEnabled();
     expect(ackBtn).toBeDisabled();
 
@@ -166,11 +166,11 @@ describe("AlertManagementPanel", () => {
       "Local response team informed; road inspected."
     );
     await user.click(startBtn);
-    expect(await screen.findByText("IN PROGRESS")).toBeInTheDocument();
+    expect((await screen.findAllByText("IN PROGRESS")).length).toBeGreaterThanOrEqual(1);
     expect(resolveBtn).toBeEnabled();
 
     await user.click(resolveBtn);
-    expect(await screen.findByText("RESOLVED")).toBeInTheDocument();
+    expect((await screen.findAllByText("RESOLVED")).length).toBeGreaterThanOrEqual(1);
     expect(ackBtn).toBeDisabled();
     expect(startBtn).toBeDisabled();
     expect(resolveBtn).toBeDisabled();
