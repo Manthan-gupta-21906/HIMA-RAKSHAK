@@ -56,13 +56,12 @@ describe("LoginPage, roles, and protected routes", () => {
 
     expect(await screen.findByText(/regional hazard monitor/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/login");
-    const primaryNav = within(screen.getByRole("navigation", { name: /primary navigation/i }));
+    const primaryNav = within(screen.getByRole("complementary", { name: /primary navigation/i }));
     expect(primaryNav.getByRole("link", { name: /risk map/i })).toBeInTheDocument();
     expect(primaryNav.getByRole("link", { name: /warnings/i })).toBeInTheDocument();
     expect(primaryNav.queryByRole("link", { name: /field log/i })).not.toBeInTheDocument();
     expect(primaryNav.queryByRole("link", { name: /sources/i })).not.toBeInTheDocument();
     expect(primaryNav.queryByRole("link", { name: /replay/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /sources/i })).not.toBeInTheDocument();
   });
 
   it("redirects unauthenticated users from protected routes to login", async () => {

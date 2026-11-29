@@ -223,9 +223,8 @@ export function OverviewPage() {
             {displaySectors.map((sector) => (
               <article
                 key={sector.id}
-                className={`bg-surface-card rounded-xl p-5 border border-border-hairline shadow-xs flex flex-col justify-between gap-4 ${
-                  sector.riskTier === "High Risk" ? "border-l-[3px] border-l-emergency-red" : ""
-                }`}
+                className={`bg-surface-card rounded-xl p-5 border border-border-hairline shadow-xs flex flex-col justify-between gap-4 ${sector.riskTier === "High Risk" ? "border-l-[3px] border-l-emergency-red" : ""
+                  }`}
               >
                 <div className="flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
@@ -255,9 +254,8 @@ export function OverviewPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
                       <span
-                        className={`w-2 h-2 rounded-full ${
-                          sector.confidence === "High" ? "bg-alert-green" : "bg-amber-500"
-                        }`}
+                        className={`w-2 h-2 rounded-full ${sector.confidence === "High" ? "bg-alert-green" : "bg-amber-500"
+                          }`}
                       />
                       <span>{sector.confidence} Confidence</span>
                     </div>
