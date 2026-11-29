@@ -5,10 +5,12 @@ import { mapLocationAndRiskToSector } from "../api/mappers";
 import { fetchLocationRiskState } from "../api/risk";
 import { Badge } from "../components/ui/Badge";
 import { PageSkeleton } from "../components/ui/PageSkeleton";
+import { useAuth } from "../context/AuthContext";
 import { MOCK_SECTORS, REGIONAL_KPIS, type MonitoringSector, type RegionalKpi } from "../data/mockSectors";
 
 /** Regional Hazard Monitor overview connected to backend location & risk APIs. */
 export function OverviewPage() {
+  const { isAuthenticated } = useAuth();
   const [sectors, setSectors] = useState<MonitoringSector[]>(MOCK_SECTORS);
   const [kpis, setKpis] = useState<RegionalKpi[]>(REGIONAL_KPIS);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -139,13 +141,15 @@ export function OverviewPage() {
             <span className="material-symbols-outlined text-[16px]">refresh</span>
             <span>Refresh</span>
           </button>
-          <Link
-            to="/sources"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high text-text-primary text-xs font-semibold transition-colors"
-          >
-            <span className="material-symbols-outlined text-[16px]">sensors</span>
-            <span>Sources</span>
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              to="/sources"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high text-text-primary text-xs font-semibold transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]">sensors</span>
+              <span>Sources</span>
+            </Link>
+          ) : null}
         </div>
       </div>
 
