@@ -21,6 +21,17 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     cors_origins: str = "http://localhost:5173"
+    # Browser push notification settings
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_claims_email: str = ""
+    # SMS & OTP settings
+    sms_provider: str = "mock"
+    sms_api_key: str = ""
+    sms_sender_id: str = "HIMARK"
+    otp_expiry_minutes: int = 5
+    otp_max_attempts: int = 5
+    otp_resend_cooldown_seconds: int = 60
     demo_admin_username: str = "Admin"
     demo_admin_password: str | None = None
     demo_operator_username: str = "operator"

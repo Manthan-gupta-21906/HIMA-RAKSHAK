@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.api.routes.alerts import router as alerts_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.locations import router as locations_router
+from app.api.routes.notifications import router as notifications_router
 from app.api.routes.observations import router as observations_router
 from app.api.routes.risk import router as risk_router
 from app.api.routes.sources import router as sources_router
@@ -114,6 +115,7 @@ def create_app() -> FastAPI:
     app.include_router(risk_router)
     app.include_router(alerts_router)
     app.include_router(warnings_router)
+    app.include_router(notifications_router)
     return app
 
 

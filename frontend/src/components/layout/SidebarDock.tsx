@@ -19,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
     allowedRoles: ["admin", "district_operator"],
   },
   { to: "/warnings", label: "Warnings", icon: "fact_check" },
+  { to: "/notifications", label: "Alerts", icon: "notifications" },
   { to: "/sources", label: "Sources", icon: "sensors" },
   { to: "/replay", label: "Replay", icon: "history" },
   { to: "/profile", label: "Profile", icon: "person" },

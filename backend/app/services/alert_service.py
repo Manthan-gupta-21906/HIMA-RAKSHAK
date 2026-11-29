@@ -8,6 +8,7 @@ from app.schemas.alert import AlertActionRecord, AlertStatus
 from app.schemas.common import HazardType, PredictionStatus, RiskClass
 from app.schemas.exposure import PriorityAssessment
 from app.schemas.risk import RiskAssessmentContract
+from app.services.notification_service import NotificationService
 
 
 class AlertNotFoundError(LookupError):
@@ -17,8 +18,13 @@ class AlertNotFoundError(LookupError):
 class AlertService:
     """Generates, persists, and manages operational alerts distinct from official warnings."""
 
-    def __init__(self, repo: AlertRepository) -> None:
+    def __init__(
+        self,
+        repo: AlertRepository,
+        notification_service: NotificationService | None = None,
+    ) -> None:
         self._repo = repo
+        self._notification_service = notification_service
 
     @staticmethod
     def _build_recommendation(
@@ -42,6 +48,8 @@ class AlertService:
         self,
         assessment: RiskAssessmentContract,
         priority: PriorityAssessment,
+        *,
+        location_name: str | None = None,
     ) -> AlertActionRecord | None:
         """Generate and persist an operational alert when risk/priority warrants action."""
         if (
@@ -73,7 +81,14 @@ class AlertService:
             is_official_warning=False,
             created_at=datetime.now(UTC),
         )
-        return self._repo.create(record)
+        created = self._repo.create(record)
+        if self._notification_service is not None:
+            self._notification_service.notify_for_alert(
+                created,
+                event_key=f"alert:{created.priority_level}",
+                location_name=location_name,
+            )
+        return created
 
     def list_alerts(
         self,
