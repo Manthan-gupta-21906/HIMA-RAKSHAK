@@ -14,6 +14,7 @@ export default defineConfig({
       "/sources": "http://127.0.0.1:8000",
       "/warnings": "http://127.0.0.1:8000",
       "/observations": "http://127.0.0.1:8000",
+      "/notifications": "http://127.0.0.1:8000",
     },
   },
   test: {

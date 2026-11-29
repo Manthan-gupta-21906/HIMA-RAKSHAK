@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { fetchLocations } from "../api/locations";
 import { mapLocationAndRiskToSector } from "../api/mappers";
 import { fetchLocationRiskState } from "../api/risk";
+import { NotificationDeliveryDashboard } from "../components/notifications/NotificationDeliveryDashboard";
 import { Badge } from "../components/ui/Badge";
 import { PageSkeleton } from "../components/ui/PageSkeleton";
 import { MOCK_SECTORS, REGIONAL_KPIS, type MonitoringSector, type RegionalKpi } from "../data/mockSectors";
@@ -190,6 +191,8 @@ export function OverviewPage() {
           </div>
         ))}
       </section>
+
+      <NotificationDeliveryDashboard />
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

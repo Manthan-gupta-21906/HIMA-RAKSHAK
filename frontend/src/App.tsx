@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
+import { NotificationSubscribe } from "./components/notifications/NotificationSubscribe";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
@@ -25,6 +26,7 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicOnlyLogin />} />
+            <Route path="/notifications" element={<NotificationSubscribe />} />
             <Route
               element={
                 <ProtectedRoute>

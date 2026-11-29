@@ -5,7 +5,13 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from app.config import get_settings
 from app.db.base import Base
+from app.models.alert import AlertActionModel  # noqa: F401
 from app.models.location import LocationModel  # noqa: F401
+from app.models.notification import (  # noqa: F401
+    NotificationDeliveryModel,
+    NotificationOTPModel,
+    NotificationSubscriptionModel,
+)
 from app.models.observation import ObservationModel  # noqa: F401
 from app.models.official_warning import OfficialWarningModel  # noqa: F401
 from app.models.risk_assessment import RiskAssessmentModel  # noqa: F401

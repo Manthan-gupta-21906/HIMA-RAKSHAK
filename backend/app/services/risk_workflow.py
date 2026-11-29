@@ -14,6 +14,7 @@ from app.models.location import LocationRecord
 from app.models.observation import ObservationModel
 from app.repositories.alert_repository import AlertRepository
 from app.repositories.location_repository import SqlAlchemyLocationRepository
+from app.repositories.notification_repository import NotificationRepository
 from app.repositories.observation_repository import ObservationRepository
 from app.repositories.risk_repository import RiskAssessmentRepository
 from app.risk.priority import calculate_priority_assessment
@@ -25,6 +26,7 @@ from app.schemas.risk import LocationRiskState, RiskAssessmentContract
 from app.services.alert_service import AlertService
 from app.services.exposure_service import SpatialExposureService
 from app.services.location_service import LocationNotFoundError
+from app.services.notification_service import NotificationService
 from app.services.risk_orchestrator import RiskOrchestrator
 
 PILOT_TERRAIN_CONTEXT: dict[str, TerrainContext] = {
@@ -90,7 +92,11 @@ class RiskWorkflowService:
         self._risk_repo = RiskAssessmentRepository(db)
         self._orchestrator = RiskOrchestrator(self._risk_repo)
         self._exposure_service = SpatialExposureService()
-        self._alert_service = AlertService(AlertRepository(db))
+        self._notification_service = NotificationService(NotificationRepository(db))
+        self._alert_service = AlertService(
+            AlertRepository(db),
+            notification_service=self._notification_service,
+        )
 
     @staticmethod
     def _to_obs_contract(row: ObservationModel) -> ObservationContract:
@@ -213,11 +219,25 @@ class RiskWorkflowService:
 
         exposure = self._exposure_service.calculate_exposure(location, primary_assessment)
         priority = calculate_priority_assessment(primary_assessment, exposure)
-        alert = (
-            self._alert_service.generate_for_assessment(primary_assessment, priority)
-            if trigger_alert
-            else None
-        )
+        alert: AlertActionRecord | None = None
+        if trigger_alert:
+            for assessment in (risk_state.flood, risk_state.avalanche):
+                if assessment is None:
+                    continue
+                if assessment.hazard_type == primary_assessment.hazard_type:
+                    hz_priority = priority
+                else:
+                    hz_exposure = self._exposure_service.calculate_exposure(location, assessment)
+                    hz_priority = calculate_priority_assessment(assessment, hz_exposure)
+                hz_alert = self._alert_service.generate_for_assessment(
+                    assessment,
+                    hz_priority,
+                    location_name=location.name,
+                )
+                if hz_alert is not None and (
+                    assessment.hazard_type == primary_assessment.hazard_type or alert is None
+                ):
+                    alert = hz_alert
 
         return RiskEvaluationResponse(
             location_id=location_id,
