@@ -185,6 +185,30 @@ def test_end_to_end_observation_to_alert_action_workflow() -> None:
         assert w["is_read_only"] is True
         assert w["warning_id"] != alert_id
 
+    # 7. Verify public read vs operator-protected actions on /alerts
+    assert client.get("/alerts").status_code == 200
+    assert client.post(f"/alerts/{alert_id}/acknowledge", json={}).status_code == 401
+    assert (
+        client.patch(
+            f"/alerts/{alert_id}/action",
+            json={"status": "acknowledged", "action_note": "unauth"},
+        ).status_code
+        == 401
+    )
+    viewer_headers = {"Authorization": f"Bearer {create_access_token('viewer_e2e', 'viewer')}"}
+    assert (
+        client.post(f"/alerts/{alert_id}/acknowledge", json={}, headers=viewer_headers).status_code
+        == 403
+    )
+    assert (
+        client.patch(
+            f"/alerts/{alert_id}/action",
+            json={"status": "acknowledged", "action_note": "viewer"},
+            headers=viewer_headers,
+        ).status_code
+        == 403
+    )
+
 
 def test_assess_endpoint_unified_with_evaluate_and_unsupported_no_alerts(tmp_path: Path) -> None:
     """Verify /risk/assess matches /risk/evaluate and unsupported predictions create no alerts."""

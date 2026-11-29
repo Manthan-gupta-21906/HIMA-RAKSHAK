@@ -50,6 +50,19 @@ describe("LoginPage, roles, and protected routes", () => {
     expect(passwordInput.type).toBe("text");
   });
 
+  it("allows public visitors on monitoring pages without login and hides auth nav", async () => {
+    window.history.pushState({}, "", "/");
+    render(<App />);
+
+    expect(await screen.findByText(/regional hazard monitor/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: /risk map/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /warnings/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /field log/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /sources/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /replay/i })).not.toBeInTheDocument();
+  });
+
   it("redirects unauthenticated users from protected routes to login", async () => {
     localStorage.setItem(
       "hima_rakshak_auth_user",

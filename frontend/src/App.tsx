@@ -25,16 +25,14 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicOnlyLogin />} />
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppShell />
-                </ProtectedRoute>
-              }
-            >
+            <Route element={<AppShell />}>
+              {/* Public monitoring pages (no login required) */}
               <Route path="/" element={<OverviewPage />} />
               <Route path="/map" element={<MapPage />} />
               <Route path="/locations/:id" element={<LocationDetailPage />} />
+              <Route path="/warnings" element={<WarningsPage />} />
+
+              {/* Authenticated operator & admin pages */}
               <Route
                 path="/field-log"
                 element={
@@ -43,10 +41,30 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/warnings" element={<WarningsPage />} />
-              <Route path="/sources" element={<SourcesPage />} />
-              <Route path="/replay" element={<ReplayPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
+              <Route
+                path="/sources"
+                element={
+                  <ProtectedRoute>
+                    <SourcesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/replay"
+                element={
+                  <ProtectedRoute>
+                    <ReplayPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
           </Routes>
         </BrowserRouter>

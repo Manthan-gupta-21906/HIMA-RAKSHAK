@@ -6,6 +6,7 @@ export interface NavItem {
   to: string;
   label: string;
   icon: string;
+  requiresAuth?: boolean;
   allowedRoles?: UserRole[];
 }
 
@@ -16,12 +17,13 @@ export const NAV_ITEMS: NavItem[] = [
     to: "/field-log",
     label: "Field Log",
     icon: "edit_note",
+    requiresAuth: true,
     allowedRoles: ["admin", "district_operator"],
   },
   { to: "/warnings", label: "Warnings", icon: "fact_check" },
-  { to: "/sources", label: "Sources", icon: "sensors" },
-  { to: "/replay", label: "Replay", icon: "history" },
-  { to: "/profile", label: "Profile", icon: "person" },
+  { to: "/sources", label: "Sources", icon: "sensors", requiresAuth: true },
+  { to: "/replay", label: "Replay", icon: "history", requiresAuth: true },
+  { to: "/profile", label: "Profile", icon: "person", requiresAuth: true },
 ];
 
 interface SidebarDockProps {
@@ -34,9 +36,15 @@ export function SidebarDock({ isMobileOpen, onCloseMobile }: SidebarDockProps) {
   const { pathname } = useLocation();
   const { user } = useAuth();
 
-  const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.allowedRoles || (user && item.allowedRoles.includes(user.role))
-  );
+  const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (item.allowedRoles) {
+      return Boolean(user && item.allowedRoles.includes(user.role));
+    }
+    if (item.requiresAuth) {
+      return Boolean(user);
+    }
+    return true;
+  });
 
   const isItemActive = (isActive: boolean, to: string) =>
     isActive || (to === "/map" && pathname.startsWith("/locations"));
