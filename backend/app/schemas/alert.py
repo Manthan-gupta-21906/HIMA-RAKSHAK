@@ -56,3 +56,42 @@ class UpdateAlertActionRequest(BaseModel):
 
     status: AlertStatus
     action_note: str | None = Field(default=None, max_length=500)
+
+
+class AlertHistoryRecord(BaseModel):
+    """Full audit history record including operator identity."""
+
+    history_id: str
+    alert_id: str
+    previous_status: AlertStatus | None = None
+    new_status: AlertStatus
+    changed_by: str
+    action_note: str | None = None
+    changed_at: AwareDatetime
+
+
+class PublicAlertHistoryRecord(BaseModel):
+    """Public-safe alert lifecycle history omitting private operator identity."""
+
+    history_id: str
+    alert_id: str
+    previous_status: AlertStatus | None = None
+    new_status: AlertStatus
+    action_note: str | None = None
+    changed_at: AwareDatetime
+
+
+class AlertHistoryListResponse(BaseModel):
+    """Operator/admin audit history list response."""
+
+    alert_id: str
+    total: int
+    items: list[AlertHistoryRecord]
+
+
+class PublicAlertHistoryListResponse(BaseModel):
+    """Public alert lifecycle history list response."""
+
+    alert_id: str
+    total: int
+    items: list[PublicAlertHistoryRecord]

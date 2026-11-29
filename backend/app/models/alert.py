@@ -49,3 +49,24 @@ class AlertActionModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
+
+
+class AlertHistoryModel(Base):
+    """Immutable audit trail of status transitions and operator actions on alerts."""
+
+    __tablename__ = "alert_history"
+
+    history_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    alert_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("alerts.alert_id"),
+        nullable=False,
+        index=True,
+    )
+    previous_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    new_status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    changed_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    action_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
