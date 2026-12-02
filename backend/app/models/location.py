@@ -8,7 +8,7 @@ from geoalchemy2.shape import from_shape, to_shape
 from shapely.geometry import Point
 from shapely.wkt import dumps as wkt_dumps
 from shapely.wkt import loads as wkt_loads
-from sqlalchemy import JSON, Boolean, Float, String, Text
+from sqlalchemy import JSON, Boolean, Float, String, Text, event
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
@@ -82,3 +82,13 @@ class LocationModel(Base):
     coverage_note: Mapped[str] = mapped_column(Text, nullable=False)
     is_demo_fixture: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     provenance: Mapped[str] = mapped_column(String(120), nullable=False)
+
+
+@event.listens_for(LocationModel, "before_insert")
+def _set_location_geom(_mapper: Any, _connection: Any, target: LocationModel) -> None:
+    """Derive GeoJSON Point geometry from latitude/longitude when geom is omitted."""
+    if target.geom is None and target.latitude is not None and target.longitude is not None:
+        target.geom = {
+            "type": "Point",
+            "coordinates": [float(target.longitude), float(target.latitude)],
+        }
