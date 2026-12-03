@@ -1,8 +1,11 @@
+
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
+import { AlertsPage } from "./pages/AlertsPage";
+import { AdminPage } from "./pages/AdminPage";
 import { FieldObservationPage } from "./pages/FieldObservationPage";
 import { LocationDetailPage } from "./pages/LocationDetailPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -25,14 +28,16 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicOnlyLogin />} />
+
             <Route element={<AppShell />}>
-              {/* Public monitoring pages (no login required) */}
+              {/* Public monitoring pages */}
               <Route path="/" element={<OverviewPage />} />
               <Route path="/map" element={<MapPage />} />
               <Route path="/locations/:id" element={<LocationDetailPage />} />
               <Route path="/warnings" element={<WarningsPage />} />
+              <Route path="/alerts" element={<AlertsPage />} />
 
-              {/* Authenticated operator & admin pages */}
+              {/* Authenticated operational pages */}
               <Route
                 path="/field-log"
                 element={
@@ -41,6 +46,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/sources"
                 element={
@@ -49,6 +55,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/replay"
                 element={
@@ -57,11 +64,22 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/profile"
                 element={
                   <ProtectedRoute>
                     <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Admin-only functionality */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <AdminPage />
                   </ProtectedRoute>
                 }
               />
