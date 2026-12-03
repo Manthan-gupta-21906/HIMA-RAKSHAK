@@ -15,7 +15,9 @@ class AlertNotFoundError(LookupError):
 
 
 class AlertService:
-    """Generates, persists, and manages operational alerts distinct from official warnings."""
+    """Generates, deduplicates, updates, and resolves operational alerts."""
+
+    REQUIRED_SAFE_VERIFICATIONS = 2
 
     def __init__(self, repo: AlertRepository) -> None:
         self._repo = repo
@@ -43,7 +45,7 @@ class AlertService:
         assessment: RiskAssessmentContract,
         priority: PriorityAssessment,
     ) -> AlertActionRecord | None:
-        """Generate and persist an operational alert when risk/priority warrants action."""
+        """Create, update, or verify-resolve an operational alert for a hazard assessment."""
         if (
             assessment.prediction_status == PredictionStatus.UNSUPPORTED
             or assessment.risk_class == RiskClass.UNSUPPORTED
@@ -51,29 +53,77 @@ class AlertService:
             or priority.hazard_risk_class == RiskClass.UNSUPPORTED
         ):
             return None
-        if priority.priority_level not in {"MEDIUM", "HIGH", "CRITICAL"}:
+
+        existing = self._repo.find_active_alert(
+            assessment.location_id, assessment.hazard_type
+        )
+
+        if priority.priority_level in {"MEDIUM", "HIGH", "CRITICAL"}:
+            title = (
+                f"{priority.priority_level} {assessment.hazard_type.value.title()} Alert — "
+                f"{assessment.location_id}"
+            )
+            recommendation = self._build_recommendation(assessment.hazard_type, priority)
+            explanation = list(priority.explanation)
+
+            if existing is not None:
+                return self._repo.update_alert(
+                    existing.alert_id,
+                    risk_id=assessment.risk_id,
+                    priority_level=priority.priority_level,
+                    priority_score=priority.priority_score,
+                    title=title,
+                    recommendation=recommendation,
+                    explanation=explanation,
+                    safe_verification_count=0,
+                )
+
+            record = AlertActionRecord(
+                alert_id=f"alert-{assessment.hazard_type.value}-{uuid4().hex[:10]}",
+                location_id=assessment.location_id,
+                hazard_type=assessment.hazard_type,
+                risk_id=assessment.risk_id,
+                priority_level=priority.priority_level,
+                priority_score=priority.priority_score,
+                title=title,
+                recommendation=recommendation,
+                explanation=explanation,
+                status=AlertStatus.ACTIVE,
+                safe_verification_count=0,
+                is_official_warning=False,
+                created_at=datetime.now(UTC),
+            )
+            return self._repo.create(record)
+
+        # Safe (LOW) risk: resolve active alert only after verified READY evaluations.
+        if existing is None:
             return None
 
-        title = (
-            f"{priority.priority_level} {assessment.hazard_type.value.title()} Alert — "
-            f"{assessment.location_id}"
+        is_verified_safe = (
+            assessment.prediction_status == PredictionStatus.READY
+            and priority.prediction_status == PredictionStatus.READY
         )
-        recommendation = self._build_recommendation(assessment.hazard_type, priority)
-        record = AlertActionRecord(
-            alert_id=f"alert-{assessment.hazard_type.value}-{uuid4().hex[:10]}",
-            location_id=assessment.location_id,
-            hazard_type=assessment.hazard_type,
+        if not is_verified_safe:
+            return existing
+
+        next_safe_count = existing.safe_verification_count + 1
+        if next_safe_count >= self.REQUIRED_SAFE_VERIFICATIONS:
+            return self._repo.update_alert(
+                existing.alert_id,
+                risk_id=assessment.risk_id,
+                status=AlertStatus.RESOLVED,
+                safe_verification_count=next_safe_count,
+                action_note=(
+                    existing.action_note
+                    or "Auto-resolved after verified safe risk evaluations."
+                ),
+            )
+
+        return self._repo.update_alert(
+            existing.alert_id,
             risk_id=assessment.risk_id,
-            priority_level=priority.priority_level,
-            priority_score=priority.priority_score,
-            title=title,
-            recommendation=recommendation,
-            explanation=list(priority.explanation),
-            status=AlertStatus.ACTIVE,
-            is_official_warning=False,
-            created_at=datetime.now(UTC),
+            safe_verification_count=next_safe_count,
         )
-        return self._repo.create(record)
 
     def list_alerts(
         self,
