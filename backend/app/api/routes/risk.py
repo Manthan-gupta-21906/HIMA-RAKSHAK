@@ -6,7 +6,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth import require_operator
+from app.auth import require_any_authenticated, require_operator
 from app.db.session import get_db
 from app.models.alert import AlertActionModel  # noqa: F401
 from app.models.location import LocationModel  # noqa: F401

@@ -158,7 +158,7 @@ export function SidebarDock({
             type="button"
             className="fixed inset-0 bg-primary-container/40 cursor-default"
             onClick={onCloseMobile}
-            aria-label="Close navigation menu"
+            aria-label="Dismiss navigation menu"
           />
 
           {/* Navigation Drawer */}
