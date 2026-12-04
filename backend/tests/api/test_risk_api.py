@@ -139,16 +139,22 @@ def _setup_test_db(tmp_path: Path) -> Generator[Session, None, None]:
         session.close()
 
 
-def test_unauthenticated_risk_requests_rejected() -> None:
+def test_public_risk_read_endpoints_allow_anonymous_access() -> None:
     res = client.get("/risk/current/JK-SGR-01")
-    assert res.status_code == 401
-    assert res.json()["error_code"] == "HTTP_401"
+    assert res.status_code == 200
+    assert "flood" in res.json()
 
     res_hist = client.get("/risk/history/JK-SGR-01")
-    assert res_hist.status_code == 401
+    assert res_hist.status_code == 200
 
     res_state = client.get("/risk/state/JK-SGR-01")
-    assert res_state.status_code == 401
+    assert res_state.status_code == 200
+
+    res_exp = client.get("/risk/exposure/JK-SGR-01")
+    assert res_exp.status_code == 200
+
+    res_prio = client.get("/risk/priority/JK-SGR-01")
+    assert res_prio.status_code == 200
 
 
 def test_get_current_risk_returns_latest_per_hazard() -> None:
@@ -240,6 +246,7 @@ def test_assess_location_risk_requires_operator_auth() -> None:
     res_unauth = client.post("/risk/assess/JK-SGR-01")
     assert res_unauth.status_code == 401
     assert res_unauth.json()["error_code"] == "HTTP_401"
+    assert client.post("/risk/evaluate/JK-SGR-01").status_code == 401
 
     # Viewer -> 403
     viewer_token = create_access_token("viewer1", "viewer")
@@ -249,6 +256,13 @@ def test_assess_location_risk_requires_operator_auth() -> None:
     )
     assert res_viewer.status_code == 403
     assert res_viewer.json()["error_code"] == "HTTP_403"
+    assert (
+        client.post(
+            "/risk/evaluate/JK-SGR-01",
+            headers={"Authorization": f"Bearer {viewer_token}"},
+        ).status_code
+        == 403
+    )
 
 
 def test_assess_location_risk_missing_location_returns_404() -> None:

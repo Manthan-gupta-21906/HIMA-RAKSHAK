@@ -8,7 +8,7 @@ from collections.abc import Generator
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth import require_any_authenticated, require_operator
+from app.auth import require_operator
 from app.db.session import get_db
 from app.models.alert import AlertActionModel  # noqa: F401
 from app.repositories.alert_repository import AlertRepository
@@ -41,7 +41,6 @@ def list_alerts(
         default=None, alias="status", description="Filter by alert status"
     ),
     hazard_type: HazardType | None = Query(default=None, description="Filter by hazard type"),
-    _user: object = Depends(require_any_authenticated),
     service: AlertService = Depends(get_alert_service),
 ) -> AlertListResponse:
     """List persisted operational alerts (distinct from authoritative /warnings)."""

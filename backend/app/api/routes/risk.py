@@ -57,7 +57,6 @@ def get_risk_workflow_service(db: Session = Depends(_get_db)) -> RiskWorkflowSer
 )
 def get_current_risk(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     service: RiskService = Depends(get_risk_service),
 ) -> dict[str, RiskAssessmentContract | None]:
     """Return the latest persisted assessment for each hazard type at a location.
@@ -83,7 +82,6 @@ def get_risk_history(
     ),
     page: int = Query(default=1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(default=20, ge=1, le=100, description="Items per page (max 100)"),
-    _user: object = Depends(require_any_authenticated),
     service: RiskService = Depends(get_risk_service),
 ) -> RiskHistoryResponse:
     """List historical risk assessments for a location with pagination and filters."""
@@ -113,7 +111,6 @@ def get_risk_history(
 )
 def get_risk_state(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     service: RiskService = Depends(get_risk_service),
 ) -> LocationRiskState:
     """Return the co-located multi-hazard spatial state keeping hazard outputs distinct."""
@@ -201,7 +198,6 @@ def assess_location_risk(
 )
 def get_location_exposure(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     workflow: RiskWorkflowService = Depends(get_risk_workflow_service),
 ) -> LocationExposureProfile:
     """Calculate affected population, infrastructure, and critical assets from geospatial layers."""
@@ -221,7 +217,6 @@ def get_location_exposure(
 )
 def get_location_priority(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     workflow: RiskWorkflowService = Depends(get_risk_workflow_service),
 ) -> PriorityAssessment:
     """Generate explainable priority record from hazard, exposure, confidence, and readiness."""
