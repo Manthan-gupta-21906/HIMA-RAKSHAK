@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from functools import lru_cache
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.features.avalanche import extract_avalanche_features
@@ -78,6 +78,7 @@ class RiskEvaluationResponse(BaseModel):
     exposure: LocationExposureProfile
     priority: PriorityAssessment
     alert: AlertActionRecord | None = None
+    alerts: list[AlertActionRecord] = Field(default_factory=list)
 
 
 class RiskWorkflowService:
@@ -213,18 +214,36 @@ class RiskWorkflowService:
 
         exposure = self._exposure_service.calculate_exposure(location, primary_assessment)
         priority = calculate_priority_assessment(primary_assessment, exposure)
-        alert = (
-            self._alert_service.generate_for_assessment(primary_assessment, priority)
-            if trigger_alert
-            else None
-        )
+
+        alerts: list[AlertActionRecord] = []
+        primary_alert: AlertActionRecord | None = None
+        if trigger_alert:
+            for assessment in (risk_state.flood, risk_state.avalanche):
+                if assessment is None:
+                    continue
+                if assessment.hazard_type == primary_assessment.hazard_type:
+                    hz_exposure = exposure
+                    hz_priority = priority
+                else:
+                    hz_exposure = self._exposure_service.calculate_exposure(location, assessment)
+                    hz_priority = calculate_priority_assessment(assessment, hz_exposure)
+
+                hz_alert = self._alert_service.generate_for_assessment(assessment, hz_priority)
+                if hz_alert is not None:
+                    alerts.append(hz_alert)
+                    if assessment.hazard_type == primary_assessment.hazard_type:
+                        primary_alert = hz_alert
+
+            if primary_alert is None and alerts:
+                primary_alert = alerts[0]
 
         return RiskEvaluationResponse(
             location_id=location_id,
             risk_state=risk_state,
             exposure=exposure,
             priority=priority,
-            alert=alert,
+            alert=primary_alert,
+            alerts=alerts,
         )
 
     def get_exposure(self, location_id: str) -> LocationExposureProfile:

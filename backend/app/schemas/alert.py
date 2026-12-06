@@ -29,6 +29,7 @@ class AlertActionRecord(BaseModel):
     recommendation: str
     explanation: list[str] = Field(default_factory=list)
     status: AlertStatus = AlertStatus.ACTIVE
+    safe_verification_count: int = 0
     acknowledged_by: str | None = None
     acknowledged_at: AwareDatetime | None = None
     action_note: str | None = None
