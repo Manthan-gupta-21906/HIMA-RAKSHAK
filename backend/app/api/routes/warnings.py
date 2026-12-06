@@ -5,7 +5,7 @@ from collections.abc import Generator
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth import require_any_authenticated, require_operator
+from app.auth import require_operator
 from app.db.session import get_db
 from app.ingestion.warning_import import import_sample_fixtures
 from app.models.location import LocationModel  # noqa: F401
@@ -40,7 +40,6 @@ def list_warnings(
     is_expired: bool | None = Query(default=None, description="Filter by expiration status"),
     page: int = Query(default=1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(default=20, ge=1, le=100, description="Items per page"),
-    _user: object = Depends(require_any_authenticated),
     repo: OfficialWarningRepository = Depends(get_warning_repository),
 ) -> WarningListResponse:
     """List official warnings preserving authority, validity, and read-only provenance."""
@@ -71,7 +70,6 @@ def list_warnings(
 @router.get("/{warning_id}", response_model=OfficialWarningContract)
 def get_warning(
     warning_id: str,
-    _user: object = Depends(require_any_authenticated),
     repo: OfficialWarningRepository = Depends(get_warning_repository),
 ) -> OfficialWarningContract:
     """Fetch an authoritative official warning record by its identifier."""

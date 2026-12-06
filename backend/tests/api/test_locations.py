@@ -15,9 +15,9 @@ def _viewer_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_list_locations_requires_authentication() -> None:
-    assert client.get("/locations").status_code == 401
-    assert client.get("/locations/JK-GUL-01").status_code == 401
+def test_list_and_detail_locations_are_public() -> None:
+    assert client.get("/locations").status_code == 200
+    assert client.get("/locations/JK-GUL-01").status_code == 200
 
 
 def test_list_locations_returns_seeded_demo_fixtures() -> None:

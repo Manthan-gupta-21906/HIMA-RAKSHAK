@@ -77,8 +77,13 @@ def _headers(role: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_list_alerts_requires_authentication() -> None:
-    assert client.get("/alerts").status_code == 401
+def test_list_alerts_is_public() -> None:
+    response = client.get("/alerts")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 1
+    assert data["items"][0]["alert_id"] == "alert-flood-test1"
 
 
 def test_viewer_can_list_system_alerts_distinct_from_warnings() -> None:

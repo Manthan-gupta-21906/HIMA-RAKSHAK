@@ -1,3 +1,4 @@
+
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -27,16 +28,16 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicOnlyLogin />} />
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppShell />
-                </ProtectedRoute>
-              }
-            >
+
+            <Route element={<AppShell />}>
+              {/* Public monitoring pages */}
               <Route path="/" element={<OverviewPage />} />
               <Route path="/map" element={<MapPage />} />
               <Route path="/locations/:id" element={<LocationDetailPage />} />
+              <Route path="/warnings" element={<WarningsPage />} />
+              <Route path="/alerts" element={<AlertsPage />} />
+
+              {/* Authenticated operational pages */}
               <Route
                 path="/field-log"
                 element={
@@ -45,9 +46,35 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/alerts" element={<AlertsPage />} />
-              <Route path="/warnings" element={<WarningsPage />} />
-              <Route path="/sources" element={<SourcesPage />} />
+
+              <Route
+                path="/sources"
+                element={
+                  <ProtectedRoute>
+                    <SourcesPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/replay"
+                element={
+                  <ProtectedRoute>
+                    <ReplayPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Admin-only functionality */}
               <Route
                 path="/admin"
                 element={
@@ -56,8 +83,6 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/replay" element={<ReplayPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
             </Route>
           </Routes>
         </BrowserRouter>
