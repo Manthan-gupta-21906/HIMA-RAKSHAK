@@ -1,11 +1,18 @@
 import { apiClient } from "./client";
 
 export type AlertStatus = "active" | "acknowledged" | "in_progress" | "resolved";
+export type AlertHazardType = "flood" | "avalanche";
 
-export interface AlertActionRecord {
+/**
+ * Persisted system-generated operational alert.
+ *
+ * These are distinct from authoritative IMD/CWC/DGRE bulletins served by
+ * `/warnings`: `is_official_warning` is always false for records on `/alerts`.
+ */
+export interface AlertRecord {
   alert_id: string;
   location_id: string;
-  hazard_type: "flood" | "avalanche";
+  hazard_type: AlertHazardType;
   risk_id?: string | null;
   priority_level: string;
   priority_score: number;
@@ -22,9 +29,11 @@ export interface AlertActionRecord {
   created_at: string;
 }
 
+export type AlertActionRecord = AlertRecord;
+
 export interface AlertListResponse {
   total: number;
-  items: AlertActionRecord[];
+  items: AlertRecord[];
 }
 
 export interface AlertHistoryEntry {
@@ -43,9 +52,30 @@ export interface AlertHistoryResponse {
   items: AlertHistoryEntry[];
 }
 
-export async function fetchAlerts(locationId?: string): Promise<AlertListResponse> {
-  const query = locationId ? `?location_id=${encodeURIComponent(locationId)}` : "";
-  return apiClient<AlertListResponse>(`/alerts${query}`);
+export interface ListAlertsParams {
+  location_id?: string;
+  status?: AlertStatus;
+  hazard_type?: AlertHazardType;
+}
+
+/**
+ * List system-generated operational alerts (GET /alerts).
+ */
+export async function fetchAlerts(
+  paramsOrLocationId: ListAlertsParams | string = {}
+): Promise<AlertListResponse> {
+  const params: ListAlertsParams =
+    typeof paramsOrLocationId === "string"
+      ? { location_id: paramsOrLocationId }
+      : paramsOrLocationId;
+
+  const query = new URLSearchParams();
+  if (params.location_id) query.set("location_id", params.location_id);
+  if (params.status) query.set("status", params.status);
+  if (params.hazard_type) query.set("hazard_type", params.hazard_type);
+
+  const qs = query.toString();
+  return apiClient<AlertListResponse>(`/alerts${qs ? `?${qs}` : ""}`);
 }
 
 export async function fetchAlertHistory(
@@ -56,26 +86,34 @@ export async function fetchAlertHistory(
   return apiClient<AlertHistoryResponse>(`/alerts/${encodeURIComponent(alertId)}${suffix}`);
 }
 
+/**
+ * Acknowledge an operational alert and record the operator identity
+ * (POST /alerts/{alert_id}/acknowledge). Requires operator/admin role.
+ */
 export async function acknowledgeAlert(
   alertId: string,
   note?: string
-): Promise<AlertActionRecord> {
-  return apiClient<AlertActionRecord>(`/alerts/${encodeURIComponent(alertId)}/acknowledge`, {
+): Promise<AlertRecord> {
+  return apiClient<AlertRecord>(`/alerts/${encodeURIComponent(alertId)}/acknowledge`, {
     method: "POST",
     body: JSON.stringify(note ? { note } : {}),
   });
 }
 
+/**
+ * Update the action status and operator note on an alert
+ * (PATCH /alerts/{alert_id}/action). Requires operator/admin role.
+ */
 export async function updateAlertAction(
   alertId: string,
   status: AlertStatus,
   actionNote?: string
-): Promise<AlertActionRecord> {
-  return apiClient<AlertActionRecord>(`/alerts/${encodeURIComponent(alertId)}/action`, {
+): Promise<AlertRecord> {
+  return apiClient<AlertRecord>(`/alerts/${encodeURIComponent(alertId)}/action`, {
     method: "PATCH",
     body: JSON.stringify({
       status,
-      action_note: actionNote || undefined,
+      ...(actionNote !== undefined ? { action_note: actionNote || undefined } : {}),
     }),
   });
 }

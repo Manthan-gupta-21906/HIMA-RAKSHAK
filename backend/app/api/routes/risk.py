@@ -21,6 +21,7 @@ from app.schemas.common import HazardType, PaginationMeta
 from app.schemas.exposure import LocationExposureProfile, PriorityAssessment
 from app.schemas.risk import (
     LocationRiskState,
+    ReplayEventsResponse,
     RiskAssessmentContract,
     RiskAssessmentRequest,
     RiskHistoryResponse,
@@ -56,7 +57,6 @@ def get_risk_workflow_service(db: Session = Depends(_get_db)) -> RiskWorkflowSer
 )
 def get_current_risk(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     service: RiskService = Depends(get_risk_service),
 ) -> dict[str, RiskAssessmentContract | None]:
     """Return the latest persisted assessment for each hazard type at a location.
@@ -82,7 +82,6 @@ def get_risk_history(
     ),
     page: int = Query(default=1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(default=20, ge=1, le=100, description="Items per page (max 100)"),
-    _user: object = Depends(require_any_authenticated),
     service: RiskService = Depends(get_risk_service),
 ) -> RiskHistoryResponse:
     """List historical risk assessments for a location with pagination and filters."""
@@ -112,7 +111,6 @@ def get_risk_history(
 )
 def get_risk_state(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     service: RiskService = Depends(get_risk_service),
 ) -> LocationRiskState:
     """Return the co-located multi-hazard spatial state keeping hazard outputs distinct."""
@@ -200,7 +198,6 @@ def assess_location_risk(
 )
 def get_location_exposure(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     workflow: RiskWorkflowService = Depends(get_risk_workflow_service),
 ) -> LocationExposureProfile:
     """Calculate affected population, infrastructure, and critical assets from geospatial layers."""
@@ -220,12 +217,46 @@ def get_location_exposure(
 )
 def get_location_priority(
     location_id: str,
-    _user: object = Depends(require_any_authenticated),
     workflow: RiskWorkflowService = Depends(get_risk_workflow_service),
 ) -> PriorityAssessment:
     """Generate explainable priority record from hazard, exposure, confidence, and readiness."""
     try:
         return workflow.get_priority(location_id)
+    except LocationNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get(
+    "/replay",
+    response_model=ReplayEventsResponse,
+    summary="Persisted historical replay sequences",
+)
+def get_replay_events(
+    location_id: str | None = Query(default=None, description="Optional location ID filter"),
+    hazard_type: HazardType | None = Query(
+        default=None, description="Optional hazard type filter (flood or avalanche)"
+    ),
+    since: datetime | None = Query(
+        default=None, description="Include assessments on or after this timestamp (ISO 8601)"
+    ),
+    limit: int = Query(
+        default=50, ge=1, le=200, description="Max frames per location/hazard sequence"
+    ),
+    _user: object = Depends(require_any_authenticated),
+    service: RiskService = Depends(get_risk_service),
+) -> ReplayEventsResponse:
+    """Return chronological historical replay sequences reconstructed from
+    persisted risk assessment history. Hazard pathways remain distinct."""
+    try:
+        return service.get_replay_events(
+            location_id=location_id,
+            hazard_type=hazard_type,
+            since=since,
+            limit=limit,
+        )
     except LocationNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

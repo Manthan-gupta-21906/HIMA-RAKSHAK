@@ -107,9 +107,16 @@ def _setup_test_db(tmp_path: Path) -> Generator[Session, None, None]:
     engine.dispose()
 
 
-def test_unauthenticated_request_rejected() -> None:
+def test_public_warnings_read_and_protected_writes() -> None:
     resp = client.get("/warnings")
-    assert resp.status_code == 401
+    assert resp.status_code == 200
+    assert resp.json()["total"] == 2
+
+    detail_resp = client.get("/warnings/WARN-ACTIVE-1")
+    assert detail_resp.status_code == 200
+
+    assert client.post("/warnings", json={}).status_code == 401
+    assert client.post("/warnings/import-fixtures").status_code == 401
 
 
 def test_viewer_can_read_warnings_list_and_details() -> None:

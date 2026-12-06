@@ -62,7 +62,15 @@ export function TopHeader({ onToggleMobileNav, isMobileNavOpen }: TopHeaderProps
               {user.initials}
             </Link>
           </>
-        ) : null}
+        ) : (
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-primary-container text-on-primary text-xs font-semibold hover:opacity-90 transition-opacity"
+          >
+            <span className="material-symbols-outlined text-[16px]">login</span>
+            <span>Sign In</span>
+          </Link>
+        )}
       </div>
     </header>
   );
