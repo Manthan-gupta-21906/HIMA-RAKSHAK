@@ -4,6 +4,7 @@ import { fetchAlerts } from "../api/alerts";
 import { fetchLocations } from "../api/locations";
 import { mapLocationAndRiskToSector } from "../api/mappers";
 import { fetchLocationRiskState } from "../api/risk";
+import { AlertManagementPanel } from "../components/alerts/AlertManagementPanel";
 import { Badge } from "../components/ui/Badge";
 import { PageSkeleton } from "../components/ui/PageSkeleton";
 import { MOCK_SECTORS, REGIONAL_KPIS, type MonitoringSector, type RegionalKpi } from "../data/mockSectors";
@@ -230,6 +231,8 @@ export function OverviewPage() {
           </div>
         ))}
       </section>
+
+      <AlertManagementPanel />
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

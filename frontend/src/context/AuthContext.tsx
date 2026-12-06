@@ -169,3 +169,11 @@ export function useAuth(): AuthContextValue {
   }
   return ctx;
 }
+
+/** Optional auth hook for components that may render outside AuthProvider in unit tests. */
+export function useOptionalAuth(): { user: AuthUser | null; isAuthenticated: boolean } {
+  const ctx = useContext(AuthContext);
+  return ctx
+    ? { user: ctx.user, isAuthenticated: ctx.isAuthenticated }
+    : { user: null, isAuthenticated: false };
+}

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.repositories.alert_repository import AlertRepository
-from app.schemas.alert import AlertActionRecord, AlertStatus
+from app.schemas.alert import AlertActionRecord, AlertHistoryRecord, AlertStatus
 from app.schemas.common import HazardType, PredictionStatus, RiskClass
 from app.schemas.exposure import PriorityAssessment
 from app.schemas.risk import RiskAssessmentContract
@@ -14,6 +14,18 @@ class AlertNotFoundError(LookupError):
     """Raised when an alert ID does not exist."""
 
 
+class InvalidAlertTransitionError(ValueError):
+    """Raised when an alert status transition violates the lifecycle state machine."""
+
+
+ALLOWED_TRANSITIONS: dict[AlertStatus, set[AlertStatus]] = {
+    AlertStatus.ACTIVE: {AlertStatus.ACKNOWLEDGED},
+    AlertStatus.ACKNOWLEDGED: {AlertStatus.IN_PROGRESS},
+    AlertStatus.IN_PROGRESS: {AlertStatus.RESOLVED},
+    AlertStatus.RESOLVED: set(),
+}
+
+
 class AlertService:
     """Generates, deduplicates, updates, and resolves operational alerts."""
 
@@ -21,6 +33,13 @@ class AlertService:
 
     def __init__(self, repo: AlertRepository) -> None:
         self._repo = repo
+
+    @staticmethod
+    def _validate_transition(current: AlertStatus, target: AlertStatus) -> None:
+        if target not in ALLOWED_TRANSITIONS.get(current, set()):
+            raise InvalidAlertTransitionError(
+                f"Transition from '{current.value}' to '{target.value}' is not allowed."
+            )
 
     @staticmethod
     def _build_recommendation(
@@ -137,6 +156,12 @@ class AlertService:
             hazard_type=hazard_type,
         )
 
+    def get_alert_history(self, alert_id: str) -> list[AlertHistoryRecord]:
+        """Return chronological history for an alert, raising if the alert does not exist."""
+        if self._repo.get_by_id(alert_id) is None:
+            raise AlertNotFoundError(f"Alert '{alert_id}' not found.")
+        return self._repo.list_history(alert_id)
+
     def acknowledge_alert(
         self,
         alert_id: str,
@@ -146,12 +171,15 @@ class AlertService:
         existing = self._repo.get_by_id(alert_id)
         if existing is None:
             raise AlertNotFoundError(f"Alert '{alert_id}' not found.")
+        self._validate_transition(existing.status, AlertStatus.ACKNOWLEDGED)
+        effective_note = note if note is not None else existing.action_note
         updated = self._repo.update_status(
             alert_id,
             AlertStatus.ACKNOWLEDGED,
+            changed_by=actor_username,
             acknowledged_by=actor_username,
             acknowledged_at=datetime.now(UTC),
-            action_note=note if note is not None else existing.action_note,
+            action_note=effective_note,
         )
         assert updated is not None
         return updated
@@ -160,15 +188,20 @@ class AlertService:
         self,
         alert_id: str,
         status: AlertStatus,
+        *,
+        actor_username: str = "operator",
         action_note: str | None = None,
     ) -> AlertActionRecord:
         existing = self._repo.get_by_id(alert_id)
         if existing is None:
             raise AlertNotFoundError(f"Alert '{alert_id}' not found.")
+        self._validate_transition(existing.status, status)
+        effective_note = action_note if action_note is not None else existing.action_note
         updated = self._repo.update_status(
             alert_id,
             status,
-            action_note=action_note if action_note is not None else existing.action_note,
+            changed_by=actor_username,
+            action_note=effective_note,
         )
         assert updated is not None
         return updated
